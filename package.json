@@ -7,7 +7,9 @@
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "build": "tsc",
-    "start": "node dist/server.js"
+    "start": "node dist/server.js",
+    "seed:products": "tsx src/scripts/seed-products.ts",
+    "test:product-query": "tsx src/scripts/test-product-query.ts"
   },
   "dependencies": {
     "bcrypt": "^6.0.0",

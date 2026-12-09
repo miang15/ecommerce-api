@@ -13,6 +13,7 @@ import {
   createProductWithImage,
   replaceProductImage,
 } from "../services/product.service.js";
+import mongoose from "mongoose";
 
 export const createProductWithUploadedImage = async (
   req: Request,
@@ -124,10 +125,50 @@ export const getProducts = async (
       return;
     }
 
-    const { page, limit, category, minPrice, maxPrice, sort, order, search } =
-      parsed.data;
+    const {
+      page,
+      limit,
+      category,
+      minPrice,
+      maxPrice,
+      sort,
+      order,
+      search,
+      cursor,
+    } = parsed.data;
 
-    const skip = (page - 1) * limit;
+    let cursorFilter = {};
+
+    if (cursor) {
+      try {
+        const decoded = JSON.parse(
+          Buffer.from(cursor, "base64url").toString("utf8"),
+        );
+
+        if (
+          !decoded.createdAt ||
+          !mongoose.isValidObjectId(decoded.id) ||
+          Number.isNaN(Date.parse(decoded.createdAt))
+        ) {
+          throw new Error("Invalid cursor");
+        }
+
+        const lastCreatedAt = new Date(decoded.createdAt);
+        const lastId = new mongoose.Types.ObjectId(decoded.id);
+
+        cursorFilter = {
+          $or: [
+            { createdAt: { $lt: lastCreatedAt } },
+            {
+              createdAt: lastCreatedAt,
+              _id: { $lt: lastId },
+            },
+          ],
+        };
+      } catch {
+        throw new AppError("Invalid pagination cursor", 400);
+      }
+    }
 
     const filter: Record<string, any> = {};
 
@@ -140,19 +181,34 @@ export const getProducts = async (
     }
 
     if (search) {
-      const searchRegex = new RegExp(search, "i");
-      filter.$or = [{ name: searchRegex }, { description: searchRegex }];
+      filter.name = new RegExp(search, "i");
     }
+
+    const finalFilter = cursor ? { $and: [filter, cursorFilter] } : filter;
 
     const sortOrder = order === "asc" ? 1 : -1;
     const sortObj: Record<string, 1 | -1> = { [sort]: sortOrder };
 
-    const products = await Product.find(filter)
-      .populate("category", "name description image")
-      .populate("createdBy", "name email role")
-      .sort(sort)
-      .skip(skip)
-      .limit(limit);
+    const products = await Product.find(finalFilter)
+      .populate("category")
+      .populate("createdBy")
+      .sort({ createdAt: -1, _id: -1 })
+      .limit(limit + 1);
+
+    const hasNextPage = products.length > limit;
+    const paginatedProducts = products.slice(0, limit);
+
+    const lastProduct = paginatedProducts.at(-1);
+
+    const nextCursor =
+      hasNextPage && lastProduct
+        ? Buffer.from(
+            JSON.stringify({
+              createdAt: lastProduct.createdAt,
+              id: lastProduct._id,
+            }),
+          ).toString("base64url")
+        : null;
 
     const totalProducts = await Product.countDocuments(filter);
     const totalPages = Math.ceil(totalProducts / limit);
