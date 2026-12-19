@@ -8,6 +8,7 @@ import orderRoutes from "./routes/order.routes.js";
 import reviewRoutes from "./routes/review.routes.js";
 import wishlistRoutes from "./routes/wishlist.routes.js";
 import uploadRoutes from "./routes/upload.routes.js";
+import aiRoutes from "./routes/ai.routes.js";
 
 const app = express();
 
@@ -21,6 +22,7 @@ app.use("/api/orders", orderRoutes);
 app.use("/api", reviewRoutes);
 app.use("/api/wishlist", wishlistRoutes);
 app.use("/api/uploads", uploadRoutes);
+app.use("/api/ai", aiRoutes);
 
 // Must be after routes
 app.use(errorMiddleware);

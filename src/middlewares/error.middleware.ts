@@ -47,6 +47,8 @@ const errorMiddleware = (
           ? "Image must not exceed 5 MB"
           : error.message,
     });
+
+    return;
   }
 
   console.error(error);
