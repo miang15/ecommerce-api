@@ -1,5 +1,3 @@
-yarn run v1.22.22
-$ /Users/abc/MyStuff/Backend/ecommerce-backend/node_modules/.bin/prisma migrate diff --from-empty --to-schema prisma/schema.prisma --script
 -- CreateSchema
 CREATE SCHEMA IF NOT EXISTS "public";
 
@@ -88,4 +86,11 @@ ALTER TABLE "orders" ADD CONSTRAINT "orders_user_id_fkey" FOREIGN KEY ("user_id"
 -- AddForeignKey
 ALTER TABLE "user_settings" ADD CONSTRAINT "user_settings_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE NO ACTION ON UPDATE NO ACTION;
 
-Done in 1.68s.
+-- Existing CHECK constraints (preserved from original database)
+ALTER TABLE "order_items"
+ADD CONSTRAINT "check_price_positive"
+CHECK ("price" > 0);
+
+ALTER TABLE "order_items"
+ADD CONSTRAINT "check_quantity_positive"
+CHECK ("quantity" > 0);

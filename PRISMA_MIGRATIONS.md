@@ -1,83 +1,87 @@
-# Prisma Migrations – Baseline Existing Database
+# Prisma Migrations
 
-## 1. Check migration status
+## 1. Migration concept
+
+Migrations track database structure changes over time.
+
+- `schema.prisma`: Desired database structure.
+- `migration.sql`: SQL instructions for structural changes.
+- `_prisma_migrations`: Tracks applied migrations.
+
+## 2. Baseline – Existing database
+
+Use baselining when adopting an existing database into Prisma Migrate.
+
+**Step 1: Generate SQL from the existing Prisma schema**
 
 ```bash
-yarn prisma migrate status
+./node_modules/.bin/prisma migrate diff --from-empty --to-schema prisma/schema.prisma --script
 ```
 
-Checks whether Prisma is tracking migrations for the database.
+Generates SQL representing the database structure, without executing it.
 
-## 2. Generate SQL from the existing Prisma schema
-
-```bash
-yarn prisma migrate diff --from-empty --to-schema prisma/schema.prisma --script
-```
-
-- `--from-empty`: Treats the starting database as empty.
-- `--to-schema`: Uses our current Prisma schema as the target.
-- `--script`: Generates SQL instead of executing it.
-
-This command only generates SQL. It does not modify the database.
-
-## 3. Create the baseline migration directory
+**Step 2: Create baseline directory**
 
 ```bash
 mkdir -p prisma/migrations/00000000000000_baseline
 ```
 
-Creates a folder to store our initial migration.
-
-## 4. Save generated SQL into migration.sql
+**Step 3: Save generated SQL into migration.sql**
 
 ```bash
-yarn prisma migrate diff --from-empty --to-schema prisma/schema.prisma --script > prisma/migrations/00000000000000_baseline/migration.sql
+./node_modules/.bin/prisma migrate diff --from-empty --to-schema prisma/schema.prisma --script > prisma/migrations/00000000000000_baseline/migration.sql
 ```
 
-The `>` operator redirects the generated SQL into the migration file.
+The `>` operator saves the generated SQL into the migration file.
 
-## 5. Mark the baseline migration as already applied
+**Step 4: Mark baseline as already applied**
 
 ```bash
 yarn prisma migrate resolve --applied 00000000000000_baseline
 ```
 
-Tells Prisma that this migration has already been applied to the existing database.
+Tells Prisma that this database structure already exists. It does not execute the migration SQL.
 
-**Important:** This command records the migration; it does not execute the SQL.
-
-## 6. Verify migration status
+**Step 5: Verify**
 
 ```bash
 yarn prisma migrate status
 ```
 
-Expected result:
+Expected: Database schema is up to date.
 
-```text
-1 migration found in prisma/migrations
-Database schema is up to date!
-```
+**Note:** This is a one-time setup for an existing database. Preserve any database constraints that aren't represented in `schema.prisma` when preparing the baseline.
 
----
+## 3. Normal migration – Future changes
 
-## Important concepts
+Whenever we change `schema.prisma`:
 
-- `db pull`: Reads an existing database and updates `schema.prisma`.
-- `migrate diff`: Compares schemas and generates SQL differences.
-- `migrate resolve --applied`: Marks a migration as already applied.
-- `migrate dev`: Creates and applies new migrations during development.
-- `migrate deploy`: Applies pending migrations in production.
-- `migrate status`: Checks migration status.
+1. Update the Prisma model.
+2. Generate and apply a migration.
+3. Prisma creates a new migration SQL file.
+4. Prisma applies the change and updates migration history.
 
-## Future schema changes
-
-When we modify `schema.prisma`, we can create a new migration:
+Example:
 
 ```bash
-yarn prisma migrate dev --name add_product_field
+yarn prisma migrate dev --name add_product_brand
 ```
 
-Prisma generates a new migration SQL file and applies it to the development database.
+## 4. Important commands
 
-**Warning:** Never use the baseline procedure to overwrite or recreate an existing database casually. Baseline is specifically for adopting an existing database into Prisma Migrate.
+| Command                                      | Purpose                                |
+| -------------------------------------------- | -------------------------------------- |
+| `yarn prisma migrate status`                 | Check migration status                 |
+| `yarn prisma migrate dev --name change_name` | Create and apply development migration |
+| `yarn prisma migrate deploy`                 | Apply pending migrations in production |
+| `yarn prisma db pull`                        | Introspect existing database           |
+| `yarn prisma generate`                       | Generate Prisma Client                 |
+
+## 5. Important rules
+
+- Never casually edit an applied migration.
+- Create a new migration for every future schema change.
+- Never use `migrate reset` on a database containing important data.
+- Keep migration files committed to Git so other environments can reproduce the database structure.
+
+**Remember:** Schema = desired structure, Migration = SQL changes, Migration history = record of applied changes.

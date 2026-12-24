@@ -36,6 +36,7 @@ model orders {
 model products {
   id          Int           @id @default(autoincrement())
   name        String        @db.VarChar(100)
+  brand       String?       @db.VarChar(100)
   description String?
   price       Decimal       @db.Decimal(10, 2)
   stock       Int?          @default(0)
