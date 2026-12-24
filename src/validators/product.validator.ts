@@ -17,4 +17,5 @@ export const getProductsQuerySchema = z.object({
   sort: z.enum(["price", "createdAt", "name"]).default("createdAt"),
   order: z.enum(["asc", "desc"]).default("desc"),
   search: z.string().optional(),
+  cursor: z.string().optional(),
 });
