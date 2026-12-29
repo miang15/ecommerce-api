@@ -6,8 +6,8 @@
   "type": "module",
   "scripts": {
     "dev": "tsx watch src/server.ts",
-    "build": "tsc",
-    "start": "node dist/server.js",
+    "build": "rm -rf dist && tsc",
+    "start": "node dist/src/server.js",
     "seed:products": "tsx src/scripts/seed-products.ts",
     "test:product-query": "tsx src/scripts/test-product-query.ts"
   },
